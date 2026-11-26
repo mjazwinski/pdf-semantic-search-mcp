@@ -137,6 +137,7 @@ def ingest(
             embedder = SentenceTransformerEmbedder(
                 model_name=settings.embedding_model,
                 device=None,  # auto-detect CPU / CUDA / MPS
+                local_files_only=settings.embedding_local_files_only,
             )
             _ = embedder.dim  # trigger lazy load now so progress bar is accurate
         except Exception as exc:
@@ -149,6 +150,7 @@ def ingest(
         try:
             sparse_embedder = FastEmbedSparseEmbedder(
                 model_name=settings.sparse_embedding_model,
+                local_files_only=settings.embedding_local_files_only,
             )
             # Trigger lazy model load so the progress bar is accurate
             sparse_embedder.embed_sparse(["warmup"])

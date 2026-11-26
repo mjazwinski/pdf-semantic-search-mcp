@@ -72,19 +72,25 @@ class FastEmbedSparseEmbedder:
     :meth:`embed_sparse`.  Subsequent calls reuse the loaded model.
 
     Args:
-        model_name: A ``fastembed``-compatible sparse model identifier.
-                    Defaults to ``"prithivida/Splade_PP_en_v1"`` — a compact,
-                    high-quality SPLADE++ variant that runs locally via ONNX.
-        batch_size: Number of texts processed per ONNX inference pass.
+        model_name:        A ``fastembed``-compatible sparse model identifier.
+                           Defaults to ``"prithivida/Splade_PP_en_v1"`` — a compact,
+                           high-quality SPLADE++ variant that runs locally via ONNX.
+        batch_size:        Number of texts processed per ONNX inference pass.
+        local_files_only:  If ``True``, ``fastembed`` will not attempt to download
+                           the model and will raise an error if it is not found in
+                           the local cache (``~/.cache/fastembed/``).  Controlled by
+                           the ``ONLY_OFFLINE_MODELS`` environment variable.
     """
 
     def __init__(
         self,
         model_name: str = "prithivida/Splade_PP_en_v1",
         batch_size: int = 32,
+        local_files_only: bool = False,
     ) -> None:
         self.model_name = model_name
         self.batch_size = batch_size
+        self.local_files_only = local_files_only
         self._model = None  # loaded lazily on first embed_sparse() call
 
     # ------------------------------------------------------------------
@@ -95,10 +101,15 @@ class FastEmbedSparseEmbedder:
         """Instantiate the fastembed SparseTextEmbedding model (called once)."""
         from fastembed import SparseTextEmbedding  # heavy import — lazy
 
-        logger.info("Loading sparse embedding model %r …", self.model_name)
+        logger.info(
+            "Loading sparse embedding model %r (local_files_only=%s) …",
+            self.model_name,
+            self.local_files_only,
+        )
         self._model = SparseTextEmbedding(
             model_name=self.model_name,
             batch_size=self.batch_size,
+            local_files_only=self.local_files_only,
         )
         logger.info("Sparse model loaded.")
 

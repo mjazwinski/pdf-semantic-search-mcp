@@ -95,11 +95,13 @@ def _get_deps() -> _Deps:
             model_name=settings.embedding_model,
             device=None,    # auto-detect CPU / CUDA / MPS
             normalize=True,
+            local_files_only=settings.embedding_local_files_only,
         )
         _ = embedder.dim  # trigger dense model load now
 
         sparse_embedder = FastEmbedSparseEmbedder(
             model_name=settings.sparse_embedding_model,
+            local_files_only=settings.embedding_local_files_only,
         )
         # Warm up the sparse model so first search is not slow
         sparse_embedder.embed_sparse(["warmup"])

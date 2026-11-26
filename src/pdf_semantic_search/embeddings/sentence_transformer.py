@@ -57,15 +57,19 @@ class SentenceTransformerEmbedder:
     module never triggers a slow model download.
 
     Args:
-        model_name: Any model name accepted by ``sentence-transformers``
-                    (e.g. ``"all-MiniLM-L6-v2"``) or a local directory path.
-        device:     PyTorch device string — ``"cpu"``, ``"cuda"``, ``"mps"``.
-                    Pass ``None`` (default) to let the library auto-detect.
-        batch_size: Number of sentences encoded in a single forward pass.
-                    Larger values are faster on GPU; smaller values use less RAM.
-        normalize:  If ``True`` (default) vectors are L2-normalised so that
-                    cosine similarity equals dot product — required for Qdrant's
-                    ``Cosine`` distance metric.
+        model_name:        Any model name accepted by ``sentence-transformers``
+                           (e.g. ``"all-MiniLM-L6-v2"``) or a local directory path.
+        device:            PyTorch device string — ``"cpu"``, ``"cuda"``, ``"mps"``.
+                           Pass ``None`` (default) to let the library auto-detect.
+        batch_size:        Number of sentences encoded in a single forward pass.
+                           Larger values are faster on GPU; smaller values use less RAM.
+        normalize:         If ``True`` (default) vectors are L2-normalised so that
+                           cosine similarity equals dot product — required for Qdrant's
+                           ``Cosine`` distance metric.
+        local_files_only:  If ``True``, the HuggingFace Hub will not attempt to
+                           download the model and will raise an error if the model is
+                           not found in the local cache.  Controlled by the
+                           ``ONLY_OFFLINE_MODELS`` environment variable.
     """
 
     def __init__(
@@ -74,11 +78,13 @@ class SentenceTransformerEmbedder:
         device: str | None = None,
         batch_size: int = 64,
         normalize: bool = True,
+        local_files_only: bool = False,
     ) -> None:
         self.model_name = model_name
         self.device = device
         self.batch_size = batch_size
         self.normalize = normalize
+        self.local_files_only = local_files_only
         self._model = None  # loaded lazily on first embed() call
 
     # ------------------------------------------------------------------
@@ -89,8 +95,17 @@ class SentenceTransformerEmbedder:
         """Instantiate the SentenceTransformer model (called once)."""
         from sentence_transformers import SentenceTransformer  # heavy import
 
-        logger.info("Loading embedding model %r on device=%r …", self.model_name, self.device)
-        self._model = SentenceTransformer(self.model_name, device=self.device)
+        logger.info(
+            "Loading embedding model %r on device=%r (local_files_only=%s) …",
+            self.model_name,
+            self.device,
+            self.local_files_only,
+        )
+        self._model = SentenceTransformer(
+            self.model_name,
+            device=self.device,
+            local_files_only=self.local_files_only,
+        )
         logger.info("Model loaded — vector dim=%d", self.dim)
 
     # ------------------------------------------------------------------
